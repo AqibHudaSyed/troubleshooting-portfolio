@@ -58,6 +58,9 @@ Goal: 50 cases, about 1 hour a day.
 | `journalctl` | ⬜ |
 | `dig`, `nslookup` | ⬜ |
 | `df`, `du`, `free`, `top` | ⬜ |
+| `uptime` + `nproc` (load), `vmstat 1`, `iostat -xz 1`, `ps --sort=-%cpu` | ⬜ |
+| `ip a`, `ip route`, `ping`, `traceroute` | ⬜ |
+| `curl -I`, `dig +short` | ⬜ |
 | `systemctl status` | 🟡 read only |
 | tcpdump capture to file (`-w`, `-r`, `-C`, `-W`, filters) | 🟡 read only |
 | `nohup`, `&`, `jobs`, `kill` (background jobs) | ⬜ |
@@ -68,5 +71,5 @@ Goal: 50 cases, about 1 hour a day.
 | Item | Status |
 |---|---|
 | Interview rounds | ⬜ 0 done |
-| Playbooks | ⬜ 0 done |
+| Playbooks | ⬜ 0 done (planned: timeout or refused, login failure or brute force, website down, server slow, server cannot reach the internet) |
 | Real work story (STAR) | ⬜ |
