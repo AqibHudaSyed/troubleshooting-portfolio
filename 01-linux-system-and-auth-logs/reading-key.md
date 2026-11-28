@@ -19,15 +19,29 @@ Nov  4 10:15:03 web-prod-01 sshd[2512]: Accepted publickey for james from 10.0.1
 
 ## 2. Common SSH messages
 
-| Message | Meaning |
-|---|---|
-| `Accepted publickey for X` | X logged in with a key |
-| `Accepted password for X` | X logged in with a password |
-| `Failed password for X` | User exists, wrong password |
-| `Invalid user X` | This user does not exist on the server |
-| `Connection closed by ... [preauth]` | Connection closed **before** login was finished |
-| `session opened / closed for user X` | Session started / ended after login |
-| `Authentication refused: bad ownership or modes for directory /path` | sshd thinks the folder permissions are unsafe and does not trust the key there |
+```
+$ sudo grep sshd /var/log/auth.log
+Nov  4 09:52:11 web-prod-01 sshd[2211]: Accepted publickey for admin from 10.0.1.25 port 51522 ssh2: ED25519 SHA256:Xk3pQ...
+Nov  4 09:52:11 web-prod-01 sshd[2211]: pam_unix(sshd:session): session opened for user admin(uid=1000) by (uid=0)
+Nov  4 10:02:17 web-prod-01 sshd[2390]: Invalid user oracle from 203.0.113.45 port 40122
+Nov  4 10:02:17 web-prod-01 sshd[2390]: Failed password for invalid user oracle from 203.0.113.45 port 40122 ssh2
+Nov  4 10:05:30 web-prod-01 sshd[2401]: Failed password for root from 203.0.113.45 port 40188 ssh2
+Nov  4 10:15:03 web-prod-01 sshd[2512]: Authentication refused: bad ownership or modes for directory /home/james
+Nov  4 10:15:03 web-prod-01 sshd[2512]: Connection closed by authenticating user james 10.0.1.40 port 60218 [preauth]
+Nov  4 10:21:44 web-prod-01 sshd[2601]: Accepted password for emma from 10.0.1.41 port 55012 ssh2
+Nov  4 10:40:02 web-prod-01 sshd[2211]: pam_unix(sshd:session): session closed for user admin
+```
+
+| Message | Example line above | Meaning |
+|---|---|---|
+| `Accepted publickey for X` | 09:52:11 | X logged in with a key |
+| `Accepted password for X` | 10:21:44 | X logged in with a password |
+| `Failed password for X` | 10:05:30 | User exists, wrong password |
+| `Invalid user X` | 10:02:17 | This user does not exist on the server |
+| `Failed password for invalid user X` | 10:02:17 | The second line sshd writes for a user that does not exist |
+| `Connection closed by ... [preauth]` | 10:15:03 | Connection closed **before** login was finished |
+| `session opened / closed for user X` | 09:52:11 and 10:40:02 | Session started / ended after login. Same PID (2211) = same connection |
+| `Authentication refused: bad ownership or modes for directory /path` | 10:15:03 | sshd thinks the folder permissions are unsafe and does not trust the key there |
 
 ## 3. `[preauth]` in simple words
 
@@ -40,29 +54,77 @@ Nov  4 10:15:03 web-prod-01 sshd[2512]: Accepted publickey for james from 10.0.1
 
 If it stops at step 2 or 3, the log says `[preauth]`. The network worked; the problem is the user, key, password or permissions.
 
+```
+Nov  4 10:02:17 web-prod-01 sshd[2390]: Connection closed by invalid user oracle 203.0.113.45 port 40122 [preauth]
+Nov  4 10:15:03 web-prod-01 sshd[2512]: Connection closed by authenticating user james 10.0.1.40 port 60218 [preauth]
+Nov  4 10:21:44 web-prod-01 sshd[2601]: Accepted password for emma from 10.0.1.41 port 55012 ssh2
+```
+
+| Line | Stopped at | Why |
+|---|---|---|
+| 1 | Step 2 | Username `oracle` does not exist |
+| 2 | Step 3 | User `james` exists, but his key was refused |
+| 3 | Did not stop | Login done, no `[preauth]` |
+
 ## 4. Login attempt patterns
 
-| Pattern | Meaning |
-|---|---|
-| `Invalid user X` | Wrong username, stopped at the gate |
-| `Failed password for X` (many times) | Right username, guessing the password (brute force) |
-| Many `Failed` then one `Accepted` from the same outside IP | Brute force **worked**. Treat as an incident |
+```
+$ grep "203.0.113.77" /var/log/auth.log
+Nov 24 03:02:10 web-prod-02 sshd[3124]: Invalid user test from 203.0.113.77 port 57559
+Nov 24 03:02:10 web-prod-02 sshd[3124]: Failed password for invalid user test from 203.0.113.77 port 57559 ssh2
+Nov 24 03:08:05 web-prod-02 sshd[3163]: Failed password for deploy from 203.0.113.77 port 58910 ssh2
+Nov 24 03:08:09 web-prod-02 sshd[3171]: Failed password for deploy from 203.0.113.77 port 41624 ssh2
+Nov 24 03:08:13 web-prod-02 sshd[3176]: Failed password for deploy from 203.0.113.77 port 41526 ssh2
+Nov 24 03:21:44 web-prod-02 sshd[3311]: Accepted password for deploy from 203.0.113.77 port 42543 ssh2
+```
+
+| Pattern | In the example | Meaning |
+|---|---|---|
+| `Invalid user X` | 03:02:10 | Wrong username, stopped at the gate |
+| `Failed password for X` (many times) | 03:08:05 to 03:08:13 | Right username, guessing the password (brute force). Same gap every few seconds = a script |
+| Many `Failed` then one `Accepted` from the same outside IP | 03:21:44 | Brute force **worked**. Treat as an incident |
 
 ## 5. sudo line
 
 ```
-sudo:  admin : TTY=pts/0 ; PWD=/home/admin ; USER=root ; COMMAND=/usr/bin/chmod -R 777 /home/james
+$ sudo grep sudo /var/log/auth.log
+Nov  4 09:58:40 web-prod-01 sudo:    admin : TTY=pts/0 ; PWD=/home/admin ; USER=root ; COMMAND=/usr/bin/chmod -R 777 /home/james
+Nov  4 09:58:40 web-prod-01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by admin(uid=1000)
+Nov  4 09:58:41 web-prod-01 sudo: pam_unix(sudo:session): session closed for user root
 ```
 
-| Field | Meaning |
-|---|---|
-| `admin` | Who ran sudo |
-| `TTY=pts/0` | Which terminal (pts = remote/SSH session) |
-| `PWD` | Folder they were in |
-| `USER=root` | Whose power the command ran with |
-| `COMMAND` | The exact command. Most important for audit |
+Line 1 is the important one. Lines 2 and 3 only say that sudo opened and closed a root session for it.
+
+| Field (line 1) | Value | Meaning |
+|---|---|---|
+| `admin` | admin | Who ran sudo |
+| `TTY=pts/0` | pts/0 | Which terminal (pts = remote/SSH session) |
+| `PWD` | /home/admin | Folder they were in |
+| `USER=root` | root | Whose power the command ran with |
+| `COMMAND` | chmod -R 777 /home/james | The exact command. Most important for audit |
+
+To see only the commands, search for `COMMAND=`: `grep "COMMAND=" /var/log/auth.log`
+
+If someone opens a root shell, you only see one line like `COMMAND=/usr/bin/su` or `COMMAND=/bin/bash`. The commands they run inside that shell are **not** in auth.log.
 
 ## 6. Permission numbers (for folders)
+
+```
+$ ls -ld /home/james /home/emma
+drwxrwxrwx 5 james james 4096 Nov  4 09:58 /home/james
+drwxr-xr-x 5 emma  emma  4096 Oct 12 14:20 /home/emma
+```
+
+How to read `drwxr-xr-x`:
+
+| Part | Letters | Who | Number |
+|---|---|---|---|
+| 1st character | `d` | It is a directory (`-` = file) | |
+| 2 to 4 | `rwx` | Owner | 7 |
+| 5 to 7 | `r-x` | Group | 5 |
+| 8 to 10 | `r-x` | Others (everyone else) | 5 |
+
+So `/home/emma` is `755` (safe) and `/home/james` is `777` (anyone can change it, sshd will refuse his key).
 
 | Number | Letters | On a folder |
 |---|---|---|
@@ -97,6 +159,19 @@ SSH safe values: home `755` or `700`, `~/.ssh` `700`, `authorized_keys` `600`.
 | `/var/log/wtmp` | `last` | Successful logins and reboots |
 | `/var/log/btmp` | `sudo lastb` | Failed logins |
 | `/var/log/lastlog` | `lastlog` | Last login time of every user |
+
+```
+$ last -n 3
+emma     pts/1        10.0.1.41        Tue Nov  4 10:21   still logged in
+admin    pts/0        10.0.1.25        Tue Nov  4 09:52 - 10:40  (00:48)
+reboot   system boot  6.8.0-45-generic Tue Nov  4 08:00   still running
+
+$ sudo lastb -n 2
+root     ssh:notty    203.0.113.45     Tue Nov  4 10:05 - 10:05  (00:00)
+oracle   ssh:notty    203.0.113.45     Tue Nov  4 10:02 - 10:02  (00:00)
+```
+
+Columns: user, terminal, from IP, login time, logout time (and how long). `ssh:notty` in `lastb` means a failed SSH login.
 
 ### systemd journal
 
