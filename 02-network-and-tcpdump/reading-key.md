@@ -90,38 +90,115 @@ The dot `.` always means ACK.
 
 ## 4. Extra fields with `-v`
 
+Without `-v` you get one line per packet. With `-v` tcpdump also prints the IP header, and the packet takes two lines.
+
+**Without `-v`:**
+
 ```
-IP (tos 0x0, ttl 64, id 9792, offset 0, flags [DF], proto TCP (6), length 88)
+$ sudo tcpdump -i eth0 -nn host 10.0.2.20
+10:41:02.101512 IP 10.0.2.10.51344 > 10.0.2.20.5432: Flags [S], seq 2873401123, win 64240, options [mss 1460,sackOK,TS val 401223 ecr 0,nop,wscale 7], length 0
 ```
 
-| Field | Meaning |
-|---|---|
-| `ttl 64` | Hops left before the packet is dropped. Linux starts at 64, Windows at 128, a hint about the OS |
-| `id` | Used to put fragments back together |
-| `flags [DF]` | Don't Fragment |
-| `proto TCP (6)` | Layer 4 protocol (TCP 6, UDP 17, ICMP 1) |
-| `length 88` | **Whole IP packet** including headers (different from the TCP `length` at the end) |
+**With `-v` (same packet):**
 
-Reference: the tcpdump manual says `-v` prints the time to live, identification, total length and options of an IP packet (https://man.freebsd.org/tcpdump). The TTL starting values (64 for Linux, 128 for Windows) and protocol numbers (TCP 6, UDP 17, ICMP 1) are general networking facts, not tcpdump specific.
+```
+$ sudo tcpdump -i eth0 -nn -v host 10.0.2.20
+10:41:02.101512 IP (tos 0x0, ttl 64, id 9792, offset 0, flags [DF], proto TCP (6), length 60)
+    10.0.2.10.51344 > 10.0.2.20.5432: Flags [S], cksum 0x1c2f (correct), seq 2873401123, win 64240, options [mss 1460,sackOK,TS val 401223 ecr 0,nop,wscale 7], length 0
+```
+
+Line 1 is the IP header (new). Line 2 is the same TCP part as before.
+
+| Field (line 1) | Value | Meaning |
+|---|---|---|
+| `tos 0x0` | 0x0 | Type of service. Normal traffic is 0x0. Ignore for now |
+| `ttl 64` | 64 | Hops left before the packet is dropped. Linux starts at 64, Windows at 128, so it gives a hint about the sender's OS |
+| `id 9792` | 9792 | Number used to put fragments back together |
+| `offset 0` | 0 | Position of this piece if the packet was split. 0 = not split |
+| `flags [DF]` | DF | Don't Fragment |
+| `proto TCP (6)` | TCP | Layer 4 protocol. TCP = 6, UDP = 17, ICMP = 1 |
+| `length 60` | 60 | Size of the **whole IP packet** with headers (20 IP + 40 TCP here). Not the same as `length 0` at the end, which is only data |
+| `cksum ... (correct)` (line 2) | correct | Checksum is fine. `incorrect` on the sending machine is usually normal (the network card fills it later) |
+
+Reference: the tcpdump manual says `-v` prints the time to live, identification, total length and options of an IP packet (https://man.freebsd.org/tcpdump). The TTL starting values and protocol numbers are general networking facts, not tcpdump specific.
 
 ## 5. Other common lines
 
-| Protocol | Example | How to read it |
-|---|---|---|
-| DNS query | `10.0.2.10.48211 > 10.0.0.2.53: 4521+ A? db.internal. (29)` | Query ID 4521, `+` = recursion wanted, `A?` = "give me the IPv4 of db.internal" |
-| DNS reply | `10.0.0.2.53 > 10.0.2.10.48211: 4521 1/0/0 A 10.0.2.20 (45)` | Same ID 4521. `1/0/0` = 1 answer / 0 authority / 0 additional. Answer is 10.0.2.20 |
-| DNS error | `... 4521 NXDomain 0/1/0` | Name does not exist. `ServFail` = DNS server failed |
-| ICMP | `ICMP echo request` / `echo reply` | ping going / ping coming back |
-| ICMP error | `ICMP ... port 53 unreachable` | Nothing listening on that UDP port |
-| ARP | `ARP, Request who-has 10.0.2.1 tell 10.0.2.10` | "Who has this IP? Tell me your MAC" |
+### DNS
 
-## 6. Footer after Ctrl+C
+```
+$ sudo tcpdump -i eth0 -nn port 53
+10:41:02.100211 IP 10.0.2.10.48211 > 10.0.0.2.53: 4521+ A? db.internal. (29)
+10:41:02.101034 IP 10.0.0.2.53 > 10.0.2.10.48211: 4521 1/0/0 A 10.0.2.20 (45)
+10:45:10.220110 IP 10.0.2.10.39012 > 10.0.0.2.53: 7788+ A? db.interal. (28)
+10:45:10.221045 IP 10.0.0.2.53 > 10.0.2.10.39012: 7788 NXDomain 0/1/0 (103)
+```
+
+Line 1 (question from the app server to the DNS server):
+
+| Part | Meaning |
+|---|---|
+| `10.0.2.10.48211 > 10.0.0.2.53` | App server (random port 48211) asks the DNS server on port 53 |
+| `4521` | Query ID. The reply will have the same ID, that is how you match them |
+| `+` | Recursion wanted ("find the answer for me") |
+| `A?` | "Give me the IPv4 address". `AAAA?` = IPv6, `MX?` = mail server |
+| `db.internal.` | The name asked for. The dot at the end is normal |
+| `(29)` | Size of the DNS message in bytes. Ignore |
+
+Line 2 (answer):
+
+| Part | Meaning |
+|---|---|
+| `4521` | Same ID, so this is the answer to line 1 |
+| `1/0/0` | 1 answer / 0 authority / 0 additional records |
+| `A 10.0.2.20` | The answer: db.internal is 10.0.2.20 |
+
+Lines 3 and 4: someone typed `db.interal` (spelling mistake). The answer is `NXDomain`, which means the name does not exist. Another error you may see is `ServFail`, which means the DNS server itself failed.
+
+### ICMP (ping)
+
+```
+$ sudo tcpdump -i eth0 -nn icmp
+11:02:01.000100 IP 10.0.2.10 > 8.8.8.8: ICMP echo request, id 3, seq 1, length 64
+11:02:01.012400 IP 8.8.8.8 > 10.0.2.10: ICMP echo reply, id 3, seq 1, length 64
+11:05:20.300100 IP 10.0.2.20 > 10.0.2.10: ICMP 10.0.2.20 udp port 53 unreachable, length 36
+```
 
 | Line | Meaning |
 |---|---|
-| `packets captured` | Packets that matched the filter and were shown/saved |
+| 1 | Ping going out to 8.8.8.8. ICMP has no ports, so the IPs have no `.port` at the end |
+| 2 | Ping reply came back after about 12 ms (000100 to 012400) |
+| 3 | 10.0.2.20 says "nothing is listening on UDP port 53 here". For UDP this is like a TCP RST |
+
+### ARP
+
+```
+$ sudo tcpdump -i eth0 -nn arp
+11:10:00.000100 ARP, Request who-has 10.0.2.1 tell 10.0.2.10, length 28
+11:10:00.000400 ARP, Reply 10.0.2.1 is-at 0a:1b:2c:3d:4e:5f, length 28
+```
+
+| Line | Meaning |
+|---|---|
+| 1 | 10.0.2.10 asks: "Who has 10.0.2.1 (the gateway)? Tell me your MAC address" |
+| 2 | Gateway answers with its MAC address. If you see only requests and no reply, the gateway is down or on another network |
+
+## 6. Footer after Ctrl+C
+
+```
+^C
+10 packets captured
+10 packets received by filter
+0 packets dropped by kernel
+```
+
+| Line | Meaning |
+|---|---|
+| `packets captured` | Packets that matched the filter and were shown or saved |
 | `received by filter` | Packets the filter checked |
-| `dropped by kernel` | Packets lost because tcpdump was too slow. If high, your capture is incomplete |
+| `dropped by kernel` | Packets lost because tcpdump was too slow. If this is high, your capture is not complete |
+
+All examples on this page use made up IPs and names, in the same format that tcpdump prints.
 
 ## 7. Ports
 
