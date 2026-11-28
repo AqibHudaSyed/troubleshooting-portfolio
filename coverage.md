@@ -66,6 +66,36 @@ Goal: 50 cases, about 1 hour a day.
 | `nohup`, `&`, `jobs`, `kill` (background jobs) | ⬜ |
 | `scp`, `rsync` (copy files between servers) | ⬜ |
 
+## Common interview scenarios
+
+| # | Scenario | Topic | Status |
+|---|---|---|---|
+| 1 | User cannot SSH into a server | Linux | ✅ |
+| 2 | Brute force alert, was it successful? | Linux, SIEM | ✅ |
+| 3 | App cannot connect to the database (connection refused) | Network | ✅ |
+| 4 | API call times out | Network | ✅ |
+| 5 | Server cannot reach the internet | Network, IT support | ⬜ |
+| 6 | Website does not open (DNS or server?) | DNS | ⬜ |
+| 7 | Website gives 500, 502 or 504 | Web servers | ⬜ |
+| 8 | Website is slow | Web servers, Disk/CPU | ⬜ |
+| 9 | Linux server is slow | Disk/CPU/memory | ⬜ |
+| 10 | Disk is full | Disk/CPU/memory | ⬜ |
+| 11 | App keeps crashing or was killed (out of memory) | Disk/CPU/memory, Services | ⬜ |
+| 12 | Service does not start after reboot | Services | ⬜ |
+| 13 | Cron or backup job did not run | Services | ⬜ |
+| 14 | Database is slow or has too many connections | Services | ⬜ |
+| 15 | SSL certificate expired, HTTPS error | Firewall and SSL | ⬜ |
+| 16 | Port is blocked by a firewall | Firewall and SSL | ⬜ |
+| 17 | User account keeps getting locked | Windows and AD | ⬜ |
+| 18 | User cannot log in to a Windows PC | Windows and AD | ⬜ |
+| 19 | PC gets no IP or "no internet" (DHCP, IP conflict) | IT support | ⬜ |
+| 20 | VPN does not connect | IT support | ⬜ |
+| 21 | Email is not being delivered | IT support | ⬜ |
+| 22 | Cannot reach an EC2 instance | AWS | ⬜ |
+| 23 | Who changed or deleted something in AWS? | AWS | ⬜ |
+| 24 | SIEM alert: true or false positive? | SIEM | ⬜ |
+| 25 | "It worked yesterday, today it does not" (multi-source) | Capstone | ⬜ |
+
 ## Other practice
 
 | Item | Status |
