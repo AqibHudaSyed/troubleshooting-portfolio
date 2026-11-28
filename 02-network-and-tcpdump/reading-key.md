@@ -102,6 +102,8 @@ IP (tos 0x0, ttl 64, id 9792, offset 0, flags [DF], proto TCP (6), length 88)
 | `proto TCP (6)` | Layer 4 protocol (TCP 6, UDP 17, ICMP 1) |
 | `length 88` | **Whole IP packet** including headers (different from the TCP `length` at the end) |
 
+Reference: the tcpdump manual says `-v` prints the time to live, identification, total length and options of an IP packet (https://man.freebsd.org/tcpdump). The TTL starting values (64 for Linux, 128 for Windows) and protocol numbers (TCP 6, UDP 17, ICMP 1) are general networking facts, not tcpdump specific.
+
 ## 5. Other common lines
 
 | Protocol | Example | How to read it |
