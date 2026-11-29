@@ -6,12 +6,17 @@
 
 | Case | Read |
 |---|---|
-| Case 01: SSH login failure | Part A (sections 1 to 6) |
-| Case 02: Brute force and a new user | Part A (sections 1 to 6) |
-| Case 03: Service does not start after reboot | Part B (sections 7 and 8) |
-| All cases | Part C (sections 9 and 10) |
+| Case 01: SSH login failure | 🟦 Part A (sections 1 to 6) |
+| Case 02: Brute force and a new user | 🟦 Part A (sections 1 to 6) |
+| Case 03: Service does not start after reboot | 🟩 Part B (sections 7 and 8) |
+| All cases | 🟪 Part C (sections 9 and 10) |
 
-# Part A: auth.log (for Case 01 and Case 02)
+---
+
+# 🟦 PART A: auth.log
+
+> [!NOTE]
+> **Read before Case 01 (SSH login failure) and Case 02 (Brute force and a new user).** Sections 1 to 6.
 
 ## 1. Parts of a line
 
@@ -146,7 +151,12 @@ So `/home/emma` is `755` (safe) and `/home/james` is `777` (anyone can change it
 
 SSH safe values: home `755` or `700`, `~/.ssh` `700`, `authorized_keys` `600`.
 
-# Part B: Services and disks (for Case 03)
+---
+
+# 🟩 PART B: Services and disks
+
+> [!TIP]
+> **Read before Case 03 (Service does not start after reboot).** Sections 7 and 8.
 
 ## 7. Services: systemctl and journalctl
 
@@ -277,7 +287,12 @@ UUID=3b9f0c2e-6a71-4d8e-b5a2-91c7e4f0d6aa  /backup    ext4  defaults,nofail  0 2
 | `sudo umount /backup` | Unmount |
 | `sudo mount -a` | Mount everything in `/etc/fstab`. Run it after editing fstab to test it **before** a reboot |
 
-# Part C: For all cases
+---
+
+# 🟪 PART C: For all cases
+
+> [!IMPORTANT]
+> **Useful for every case.** Sections 9 and 10.
 
 ## 9. Where Linux keeps its logs
 

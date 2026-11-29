@@ -6,11 +6,16 @@ tcpdump is a command-line tool that captures network packets going in and out of
 
 | Case | Read |
 |---|---|
-| Case 01: App cannot reach database | Part A (sections 1 to 9) |
-| Case 02: API timeout, no reply | Part A (sections 1 to 9) |
-| Case 03: Server cannot reach the internet | Part B (sections 10 and 11) |
+| Case 01: App cannot reach database | 🟦 Part A (sections 1 to 9) |
+| Case 02: API timeout, no reply | 🟦 Part A (sections 1 to 9) |
+| Case 03: Server cannot reach the internet | 🟩 Part B (sections 10 and 11) |
 
-# Part A: Reading tcpdump output (for Case 01 and Case 02)
+---
+
+# 🟦 PART A: Reading tcpdump output
+
+> [!NOTE]
+> **Read before Case 01 (App cannot reach database) and Case 02 (API timeout, no reply).** Sections 1 to 9.
 
 ## 1. Most used options
 
@@ -241,7 +246,12 @@ All examples on this page use made up IPs and names, in the same format that tcp
 | Low | `seq`, `ack` | Useful for packet loss and retransmission problems |
 | Ignore for now | `win`, `mss`, `sackOK`, `TS val`, `ecr`, `nop`, `wscale` | Needed only for slow transfer or performance problems |
 
-# Part B: Network checks, capture and copy (for Case 03)
+---
+
+# 🟩 PART B: Network checks, capture and copy
+
+> [!TIP]
+> **Read before Case 03 (Server cannot reach the internet).** Sections 10 and 11.
 
 ## 10. Basic network checks (before tcpdump)
 
