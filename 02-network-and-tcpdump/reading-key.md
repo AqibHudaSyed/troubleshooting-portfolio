@@ -2,6 +2,16 @@
 
 tcpdump is a command-line tool that captures network packets going in and out of a machine. It is useful on servers where there is no GUI. You can save the capture as a `.pcap` file and open it later in Wireshark.
 
+## Which part to read before which case
+
+| Case | Read |
+|---|---|
+| Case 01: App cannot reach database | Part A (sections 1 to 9) |
+| Case 02: API timeout, no reply | Part A (sections 1 to 9) |
+| Case 03: Server cannot reach the internet | Part B (sections 10 and 11) |
+
+# Part A: Reading tcpdump output (for Case 01 and Case 02)
+
 ## 1. Most used options
 
 | Option | What it does |
@@ -230,6 +240,8 @@ All examples on this page use made up IPs and names, in the same format that tcp
 | Medium | `length` | Was data sent, or only control packets |
 | Low | `seq`, `ack` | Useful for packet loss and retransmission problems |
 | Ignore for now | `win`, `mss`, `sackOK`, `TS val`, `ecr`, `nop`, `wscale` | Needed only for slow transfer or performance problems |
+
+# Part B: Network checks, capture and copy (for Case 03)
 
 ## 10. Basic network checks (before tcpdump)
 
