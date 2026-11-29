@@ -74,11 +74,11 @@ Goal: 50 cases, about 1 hour a day.
 | 2 | Brute force alert, was it successful? | Linux, SIEM | ✅ |
 | 3 | App cannot connect to the database (connection refused) | Network | ✅ |
 | 4 | API call times out | Network | ✅ |
-| 5 | Server cannot reach the internet | Network, IT support | ⬜ |
+| 5 | Server cannot reach the internet | Network, IT support | 🟡 interview Q2 |
 | 6 | Website does not open (DNS or server?) | DNS | ⬜ |
 | 7 | Website gives 500, 502 or 504 | Web servers | ⬜ |
 | 8 | Website is slow | Web servers, Disk/CPU | ⬜ |
-| 9 | Linux server is slow | Disk/CPU/memory | ⬜ |
+| 9 | Linux server is slow | Disk/CPU/memory | 🟡 interview Q6 |
 | 10 | Disk is full | Disk/CPU/memory | ⬜ |
 | 11 | App keeps crashing or was killed (out of memory) | Disk/CPU/memory, Services | ⬜ |
 | 12 | Service does not start after reboot | Services | ⬜ |
@@ -100,6 +100,6 @@ Goal: 50 cases, about 1 hour a day.
 
 | Item | Status |
 |---|---|
-| Interview rounds | ⬜ 0 done |
+| Interview rounds | 🟡 1 done (29 Nov) |
 | Playbooks | ⬜ 0 done (planned: timeout or refused, login failure or brute force, website down, server slow, server cannot reach the internet) |
-| Real work story (STAR) | ⬜ |
+| Real work story (STAR) | 🟡 first draft (VoIP line down, tcpdump capture) |
