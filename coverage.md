@@ -102,4 +102,4 @@ Goal: 50 cases, about 1 hour a day.
 |---|---|
 | Interview rounds | 🟡 1 done (29 Nov) |
 | Playbooks | ⬜ 0 done (planned: timeout or refused, login failure or brute force, website down, server slow, server cannot reach the internet) |
-| Real work story (STAR) | 🟡 first draft (VoIP line down, tcpdump capture) |
+| Real work story (STAR) | 🟡 first draft (kept private) |

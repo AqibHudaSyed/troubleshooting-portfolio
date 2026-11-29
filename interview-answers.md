@@ -26,6 +26,12 @@ Do not say "I will check symptoms, then logs, then root cause". Say what you wil
 | What is the proof? | "On **[which server]** I run **[which command]** and look for **[which line]**." |
 | What next? | "The fix is ___. To stop it from happening again, ___." |
 
+**Example for "What is the proof?":**
+
+> "On **web-prod-01** (the server James cannot log in to) I run **`sudo grep james /var/log/auth.log | tail -20`** and look for the line that says why the login failed, for example **`Authentication refused: bad ownership or modes for directory /home/james`**."
+
+That one sentence has all three parts: which server, which command, which line.
+
 **Rule:** start with small, fast checks. tcpdump is the last tool, not the first.
 
 ## Step 3: Security incident order
@@ -45,15 +51,27 @@ Do not say "I will check symptoms, then logs, then root cause". Say what you wil
 
 ## 1. "A developer can't SSH into a server"
 
-> "First I ask the exact error, since when, and if others can log in. If the error is `Permission denied (publickey)` and others can log in, SSH and the network are fine and the problem is only with this user's account.
-> On that server I run `sudo grep <username> /var/log/auth.log | tail -20` (or `/var/log/secure` on RHEL).
-> If I see `bad ownership or modes for directory /home/<user>`, the home or `.ssh` permissions were changed. I check `grep "COMMAND=" /var/log/auth.log` to see who changed them.
-> If not, I check the usual causes: wrong key, key not in `authorized_keys`, wrong username, wrong owner or permissions on `.ssh`.
-> Fix: home 755 or 700, `.ssh` 700, `authorized_keys` 600. Prevent: no 777, changes on production need approval."
+Type: something is broken, so I use the 5 questions.
+
+| Question | What I say |
+|---|---|
+| **1. What broke?** | "First I ask the exact error, since when, and if others can log in." |
+| **2. What changed?** | "I ask if anything changed on that server: permissions, users, SSH config, a reboot." |
+| **3. What is different?** | "If the error is `Permission denied (publickey)` and others can log in, SSH and the network are fine. The problem is only with this user's account." |
+| **4. What is the proof?** | "On that server I run `sudo grep <username> /var/log/auth.log \| tail -20` (or `/var/log/secure` on RHEL). If I see `bad ownership or modes for directory /home/<user>`, the home or `.ssh` permissions were changed, and `grep "COMMAND=" /var/log/auth.log` shows who changed them. If not, I check the usual causes: wrong key, key not in `authorized_keys`, wrong username, wrong owner or permissions on `.ssh`." |
+| **5. What next?** | "Fix: home 755 or 700, `.ssh` 700, `authorized_keys` 600. Prevent: no 777, changes on production need approval." |
 
 ## 2. "A server can't reach the internet"
 
-> "I check from the bottom up."
+Type: something is broken, so I use the 5 questions.
+
+| Question | What I say |
+|---|---|
+| **1. What broke?** | "First I ask what exactly fails (apt, curl, everything?), since when, and if it is one server or all." |
+| **2. What changed?** | "I ask if anything changed: network config, firewall, DNS, a reboot." |
+| **3. What is different?** | "I check from the bottom up to find which layer works and which fails." (table below) |
+| **4. What is the proof?** | "The first command in the table that fails shows where the problem is." |
+| **5. What next?** | "I fix that layer (interface, gateway, DNS, firewall) and add a check or alert so we notice it next time." |
 
 | # | Command | Checking |
 |---|---|---|
@@ -65,27 +83,46 @@ Do not say "I will check symptoms, then logs, then root cause". Say what you wil
 | 6 | `curl -I https://google.com` | HTTPS works |
 | 7 | `tcpdump` | Only if the above does not explain it |
 
-> "If `ping 8.8.8.8` works but `ping google.com` says `Temporary failure in name resolution`, the network is fine and only DNS is broken. I check `cat /etc/resolv.conf` to see which DNS server is set, then compare `dig google.com` with `dig @8.8.8.8 google.com`. If the second one works, the configured DNS server is the problem."
+Example: `ping 8.8.8.8` works but `ping google.com` says `Temporary failure in name resolution`. So the network is fine and only DNS is broken. I check `cat /etc/resolv.conf` to see which DNS server is set, then compare `dig google.com` with `dig @8.8.8.8 google.com`. If the second one works, the configured DNS server is the problem.
 
 ## 3. "RST vs no reply in tcpdump"
+
+Type: difference between two things. One line for each, then what I check for each.
 
 > "RST means my packet reached the server, but nothing is listening on that port. I check on the server with `ss -tlnp` and `systemctl status <service>`.
 > No reply, meaning the SYN is sent again and again, means the packet is dropped on the way. I check the firewall, Security Group, NACL, routing, and if the server is up. If I can capture on the server too and see nothing, the packet never reached it."
 
 ## 4. "auth.log shows `deploy` ran `cat /etc/shadow` and nobody on the team did it"
 
-> "This is a security incident. `/etc/shadow` has the password hashes of all users, and `deploy` is a real account that is now compromised. Severity is critical.
-> First I contain: lock the `deploy` account (not delete, it is used by CI and it is evidence), kill its sessions, and block the source IP. Then I escalate to the security team and keep a copy of the logs.
-> Then I investigate: how they got in (`grep "Accepted" /var/log/auth.log`), what else they ran (`grep "COMMAND=" /var/log/auth.log`), and if they left a backdoor (new users, SSH keys, cron jobs).
-> Then I reset all passwords, remove backdoors, and prevent it: key only SSH, SSH only from VPN, fail2ban, and only the sudo rights `deploy` really needs."
+Type: security incident, so I stop the damage first.
+
+| Step | What I say |
+|---|---|
+| **Why it is serious** | "`/etc/shadow` has the password hashes of all users, and `deploy` is a real account that is now compromised. Severity is critical." |
+| **1. Contain** | "I lock the `deploy` account (lock, not delete, it is used by CI and it is evidence), kill its sessions, and block the source IP." |
+| **2. Escalate** | "I tell the security team and the manager." |
+| **3. Keep evidence** | "I keep a copy of the logs and take a snapshot." |
+| **4. Investigate** | "How they got in: `grep "Accepted" /var/log/auth.log`. What else they ran: `grep "COMMAND=" /var/log/auth.log`. Any backdoor: new users, SSH keys, cron jobs." |
+| **5. Clean up** | "I reset all passwords and remove any backdoor." |
+| **6. Prevent** | "Key only SSH, SSH only from VPN, fail2ban, and only the sudo rights `deploy` really needs." |
 
 ## 5. "Three tickets, which first?"
+
+Type: priority. Impact + urgency, the P level, why, and the order.
 
 > "Website 500 for all customers is P1 because all customers are affected and the business is losing money, so I take it first. One developer who can't SSH into a test server is P3 because only one person is affected and others are fine. A laptop that feels a bit slow is P4 because the user can still work. I tell the other two when I will get to them."
 
 ## 6. "Linux server is slow"
 
-> "First I ask: since when, the whole server or one app, all the time or sometimes, and did anything change. Then I check, in this order:"
+Type: something is broken, so I use the 5 questions.
+
+| Question | What I say |
+|---|---|
+| **1. What broke?** | "First I ask: since when, the whole server or one app, all the time or sometimes." |
+| **2. What changed?** | "Did anything change: a deploy, a new job, more users?" |
+| **3. What is different?** | "I check CPU, memory and disk one by one to see which one is out of normal range." (table below) |
+| **4. What is the proof?** | "The command whose output is in the problem column shows the cause, and `ps` shows which process." |
+| **5. What next?** | "Fix that cause, and add monitoring or move heavy jobs out of business hours." |
 
 | # | Command | What is normal | What is a problem |
 |---|---|---|---|
@@ -98,3 +135,16 @@ Do not say "I will check symptoms, then logs, then root cause". Say what you wil
 | 7 | `journalctl -u <app>`, `dmesg -T \| tail` | No errors | Errors, crashes, `Out of memory: Killed process` |
 
 > "Example: load 7.85 on 2 CPUs, CPU idle 0.4, wait 0.8, swap unused, and `gzip` at 97 percent CPU started by `backup.sh`. So CPU is the problem, not disk or memory. A backup job is running during business hours and slowing the app. I check when it is scheduled with `crontab -l` and `ls /etc/cron.d/`. I don't kill a backup. Short fix: lower its priority with `renice`. Real fix: move the backup to night."
+
+## 7. "Tell me about a time you troubleshot an issue"
+
+Type: my experience, so I use STAR. (My own story is kept in my private notes.)
+
+| Part | What to say |
+|---|---|
+| **S**ituation | What the problem was and who it affected |
+| **T**ask | What my job was in it |
+| **A**ction | What **I** did: commands, tools, who I escalated to |
+| **R**esult | How it ended, how long it took, and what I learned |
+
+Keep it short, say "I" more than "we", and never claim work I did not do.
