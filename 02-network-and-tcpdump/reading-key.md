@@ -231,6 +231,176 @@ All examples on this page use made up IPs and names, in the same format that tcp
 | Low | `seq`, `ack` | Useful for packet loss and retransmission problems |
 | Ignore for now | `win`, `mss`, `sackOK`, `TS val`, `ecr`, `nop`, `wscale` | Needed only for slow transfer or performance problems |
 
+## 10. Basic network checks (before tcpdump)
+
+Check from the bottom up. Stop at the first step that fails, that is where the problem is.
+
+### `ip a`: does the server have an IP?
+
+```
+$ ip a
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 9001 qdisc mq state UP group default qlen 1000
+    link/ether 0a:4f:1c:22:9b:01 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.5.20/24 brd 10.0.5.255 scope global eth0
+```
+
+| Part | Meaning |
+|---|---|
+| `lo` | Loopback, the server talking to itself (127.0.0.1). Always there |
+| `eth0` | The real network card |
+| `state UP` | Card is up. `DOWN` = cable / card / config problem |
+| `inet 10.0.5.20/24` | The server's IP and network size. No `inet` line = no IP |
+
+### `ip route`: is there a way out?
+
+```
+$ ip route
+default via 10.0.5.1 dev eth0
+10.0.5.0/24 dev eth0 proto kernel scope link src 10.0.5.20
+```
+
+| Line | Meaning |
+|---|---|
+| `default via 10.0.5.1` | Traffic for everything outside the local network goes to the gateway 10.0.5.1. **No `default` line = no internet** |
+| `10.0.5.0/24 dev eth0` | Local network, reached directly |
+
+### `ping`: can I reach it?
+
+```
+$ ping -c 2 10.0.5.1
+64 bytes from 10.0.5.1: icmp_seq=1 ttl=64 time=0.41 ms
+64 bytes from 10.0.5.1: icmp_seq=2 ttl=64 time=0.38 ms
+2 packets transmitted, 2 received, 0% packet loss
+
+$ ping -c 2 8.8.8.8
+2 packets transmitted, 0 received, 100% packet loss
+```
+
+| Result | Meaning |
+|---|---|
+| Replies, `0% packet loss` | Reachable |
+| `100% packet loss` | No reply. Blocked or unreachable (some servers also block ping on purpose) |
+| `Destination Host Unreachable` | A router says it cannot reach that host |
+| `Temporary failure in name resolution` | The **name** could not be turned into an IP. DNS problem, not network |
+
+`-c 2` = send 2 pings and stop. On Linux ping runs forever without it.
+
+### `traceroute`: where does the path stop?
+
+```
+$ traceroute -n 8.8.8.8
+ 1  10.0.5.1     0.45 ms  0.40 ms  0.39 ms
+ 2  10.0.0.1     1.10 ms  1.05 ms  1.02 ms
+ 3  * * *
+ 4  * * *
+```
+
+Each line is one router on the way. `* * *` = no answer from that hop. If every line after a point is `* * *`, the path breaks after the last hop that answered (here after 10.0.0.1).
+
+### DNS: `cat /etc/resolv.conf` and `dig`
+
+```
+$ cat /etc/resolv.conf
+nameserver 10.0.0.2
+
+$ dig +short google.com
+142.250.183.110
+
+$ dig google.com
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4521
+;; ANSWER SECTION:
+google.com.		300	IN	A	142.250.183.110
+;; SERVER: 10.0.0.2#53(10.0.0.2)
+```
+
+| Part | Meaning |
+|---|---|
+| `nameserver 10.0.0.2` | The DNS server this machine uses |
+| `status: NOERROR` + ANSWER | Name found |
+| `status: NXDOMAIN` | Name does not exist |
+| `status: SERVFAIL` | DNS server failed |
+| `connection timed out; no servers could be reached` | Cannot reach the DNS server at all |
+| `SERVER:` | Which DNS server answered |
+
+Test with another DNS server: `dig @8.8.8.8 google.com`. If that works and the normal one does not, the configured DNS server is the problem.
+
+### `curl -I`: does the website answer?
+
+```
+$ curl -I https://example.com
+HTTP/2 200
+content-type: text/html; charset=UTF-8
+```
+
+`-I` = only show the headers. The first line has the status code (200 OK, 404 not found, 500 / 502 / 504 server side errors). `Could not resolve host` = DNS. `Connection timed out` = blocked. `Connection refused` = nothing listening.
+
+## 11. Capturing to a file and copying it
+
+### Run a capture in the background
+
+```
+$ sudo nohup tcpdump -i any -nn -s 0 "port 5060 or portrange 10000-20000" -C 100 -W 10 -w /var/tmp/voip.pcap &
+[1] 4821
+nohup: ignoring input and appending output to 'nohup.out'
+```
+
+| Part | Meaning |
+|---|---|
+| `nohup` | Keep running even if my SSH session closes |
+| `&` | Run in the background, give me the prompt back |
+| `[1] 4821` | Job number 1, process ID 4821 |
+| `-s 0` | Capture whole packets |
+| `-C 100` | Start a new file every 100 MB |
+| `-W 10` | Keep at most 10 files, then overwrite the oldest (about 1 GB in total) |
+| `-w /var/tmp/voip.pcap` | Files are named `voip.pcap0`, `voip.pcap1` and so on |
+
+### Check and stop it
+
+```
+$ pgrep -a tcpdump
+4821 tcpdump -i any -nn -s 0 port 5060 or portrange 10000-20000 -C 100 -W 10 -w /var/tmp/voip.pcap
+
+$ sudo kill 4821
+```
+
+`jobs` lists background jobs started in this same terminal. `pgrep -a` finds the process from any terminal.
+
+### Read a saved capture
+
+```
+$ tcpdump -nn -r /var/tmp/voip.pcap0 | head -3
+reading from file /var/tmp/voip.pcap0, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 262144
+10:20:01.000112 IP 10.0.5.20.5060 > 203.0.113.9.5060: SIP: INVITE sip:1001@203.0.113.9 SIP/2.0
+10:20:01.040551 IP 203.0.113.9.5060 > 10.0.5.20.5060: SIP: SIP/2.0 100 Trying
+```
+
+Reading a file does not need sudo. You can add filters: `tcpdump -nn -r file.pcap port 5060`.
+
+### Copy the file to another machine
+
+```
+$ scp /var/tmp/voip.pcap0 olivia@10.0.5.50:/home/olivia/
+voip.pcap0                         100%  100MB  48.2MB/s   00:02
+
+$ rsync -avz --progress /var/tmp/voip.pcap* olivia@10.0.5.50:/home/olivia/captures/
+sending incremental file list
+voip.pcap0
+    104,857,600 100%   52.10MB/s    0:00:01
+voip.pcap1
+     38,201,344 100%   49.80MB/s    0:00:00
+sent 41,903,211 bytes  received 54 bytes  16,761,306.00 bytes/sec
+```
+
+| Command | When |
+|---|---|
+| `scp file user@host:/path/` | Copy one or a few files once |
+| `rsync -avz file user@host:/path/` | Copy many files or big folders. If it stops halfway, run it again and it only copies what is missing |
+| `-a` | Keep permissions and times |
+| `-v` | Show what is copied |
+| `-z` | Compress while sending |
+
 ## Sources I learned from
 
 | Source | Link |
@@ -239,3 +409,4 @@ All examples on this page use made up IPs and names, in the same format that tcp
 | Comparitech: tcpdump cheat sheet | https://www.comparitech.com/net-admin/tcpdump-cheat-sheet/ |
 | Packet Pushers: Masterclass, tcpdump, interpreting output | https://packetpushers.net/blog/masterclass-tcpdump-interpreting-output/ |
 | tcpdump manual page (official) | https://www.man7.org/linux/man-pages/man1/tcpdump.1.html |
+| Linux man pages: `ip`, `ping`, `scp`, `rsync` | https://man7.org/linux/man-pages/man8/ip.8.html, https://man7.org/linux/man-pages/man8/ping.8.html, https://man7.org/linux/man-pages/man1/scp.1.html, https://man7.org/linux/man-pages/man1/rsync.1.html |

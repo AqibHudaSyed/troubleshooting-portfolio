@@ -331,4 +331,9 @@ Most modern systems also keep logs in the systemd journal. Read them with `journ
 |---|---|
 | sshd_config manual (see `StrictModes`, `PasswordAuthentication`) | https://man.openbsd.org/sshd_config |
 | Ubuntu Server docs: OpenSSH server | https://documentation.ubuntu.com/server/how-to/security/openssh-server |
+| systemctl manual | https://man7.org/linux/man-pages/man1/systemctl.1.html |
+| journalctl manual | https://man7.org/linux/man-pages/man1/journalctl.1.html |
+| systemd exit codes like `200/CHDIR`, `203/EXEC` (section "Process exit codes") | https://man7.org/linux/man-pages/man5/systemd.exec.5.html |
+| fstab manual | https://man7.org/linux/man-pages/man5/fstab.5.html |
+| lsblk manual | https://man7.org/linux/man-pages/man8/lsblk.8.html |
 
