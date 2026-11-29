@@ -8,7 +8,7 @@ What I have practiced so far. Updated after every case.
 
 Goal: 50 cases, about 1 hour a day.
 
-- **Phase 1** 21 cases, so every topic is covered at least once.
+- **Phase 1**: 21 cases, so every topic is covered at least once.
 - **Phase 2** (after that): the remaining cases, marked "Phase 2" below, to go deeper into each topic.
 
 | # | Topic | Case 1 | Case 2 | Case 3 | Case 4 |
