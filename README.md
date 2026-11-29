@@ -30,6 +30,10 @@ I use the same 5 questions for every problem.
 | 10 | Security alerts (SIEM) | Coming soon | Coming soon |
 | 11 | Multi-source incidents | Coming soon | Coming soon |
 
+## Interview answers
+
+How I answer troubleshooting questions: [interview-answers.md](interview-answers.md)
+
 ## Priority
 
 How I decide P1 to P4 and severity: [priority-and-severity.md](priority-and-severity.md)
