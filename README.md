@@ -16,19 +16,19 @@ I use the same 5 questions for every problem.
 
 ## Topics and cases
 
-| # | Topic | Reading key | Cases |
-|---|---|---|---|
-| 01 | Linux system and auth logs | [Key](01-linux-system-and-auth-logs/reading-key.md) | [Case 01: SSH login failure](01-linux-system-and-auth-logs/case-01-ssh-login-failure/README.md) ✅<br>[Case 02: Brute force and a new user](01-linux-system-and-auth-logs/case-02-brute-force-and-suspicious-login/README.md) ✅ |
-| 02 | Network and tcpdump | [Key](02-network-and-tcpdump/reading-key.md) | [Case 01: App cannot reach database](02-network-and-tcpdump/case-01-app-cannot-reach-database/README.md) ✅<br>[Case 02: API timeout, no reply](02-network-and-tcpdump/case-02-api-timeout-no-reply/README.md) ✅ |
-| 03 | DNS | Coming soon | Coming soon |
-| 04 | Web servers (Nginx / Apache) | Coming soon | Coming soon |
-| 05 | Disk, CPU, memory, processes | Coming soon | Coming soon |
-| 06 | Services and app / database logs | Coming soon | Coming soon |
-| 07 | Firewall and SSL/TLS | Coming soon | Coming soon |
-| 08 | Windows Event Logs | Coming soon | Coming soon |
-| 09 | Cloud (AWS) | Coming soon | Coming soon |
-| 10 | Security alerts (SIEM) | Coming soon | Coming soon |
-| 11 | Multi-source incidents | Coming soon | Coming soon |
+| # | Topic | Reading key | Interview | Cases |
+|---|---|---|---|---|
+| 01 | Linux system and auth logs | [Key](01-linux-system-and-auth-logs/reading-key.md) | [Interview](01-linux-system-and-auth-logs/interview.md) | [Case 01: SSH login failure](01-linux-system-and-auth-logs/case-01-ssh-login-failure/README.md) ✅<br>[Case 02: Brute force and a new user](01-linux-system-and-auth-logs/case-02-brute-force-and-suspicious-login/README.md) ✅ |
+| 02 | Network and tcpdump | [Key](02-network-and-tcpdump/reading-key.md) | [Interview](02-network-and-tcpdump/interview.md) | [Case 01: App cannot reach database](02-network-and-tcpdump/case-01-app-cannot-reach-database/README.md) ✅<br>[Case 02: API timeout, no reply](02-network-and-tcpdump/case-02-api-timeout-no-reply/README.md) ✅ |
+| 03 | DNS | Coming soon | Coming soon | Coming soon |
+| 04 | Web servers (Nginx / Apache) | Coming soon | Coming soon | Coming soon |
+| 05 | Disk, CPU, memory, processes | Coming soon | [Interview](05-disk-cpu-memory-processes/interview.md) | Coming soon |
+| 06 | Services and app / database logs | Coming soon | Coming soon | Coming soon |
+| 07 | Firewall and SSL/TLS | Coming soon | Coming soon | Coming soon |
+| 08 | Windows Event Logs | Coming soon | Coming soon | Coming soon |
+| 09 | Cloud (AWS) | Coming soon | Coming soon | Coming soon |
+| 10 | Security alerts (SIEM) | Coming soon | Coming soon | Coming soon |
+| 11 | Multi-source incidents | Coming soon | Coming soon | Coming soon |
 
 ## Interview answers
 
