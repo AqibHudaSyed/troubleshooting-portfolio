@@ -4,20 +4,37 @@ How I decide how urgent a problem is.
 
 ## Priority (IT tickets)
 
-Priority comes from two things:
+You don't start from P1 or P2. You answer **two questions** and the priority comes out.
 
-| | Question |
+### Question 1: How many are affected?
+
+| Answer | Size |
 |---|---|
-| **Impact** | How many people or how much of the business is affected? |
-| **Urgency** | How fast must it be fixed? Has work stopped, or is there a workaround? |
+| All customers, the whole website, or production | **Big** |
+| One team, or one feature | **Medium** |
+| One person | **Small** |
 
-### Matrix
+### Question 2: Can they still work?
 
-| | **Urgency high** (work has stopped) | **Urgency medium** | **Urgency low** (work can go on) |
+| Answer | Work |
+|---|---|
+| No, work has stopped | **Stopped** |
+| Yes, it is only slow or there is a workaround | **Can work** |
+
+### Put the two answers together
+
+| Size | Work | Priority | Example |
 |---|---|---|---|
-| **Impact high** (all users, whole website, production) | P1 | P2 | P3 |
-| **Impact medium** (one team, one feature) | P2 | P3 | P4 |
-| **Impact low** (one user) | P3 | P4 | P4 |
+| Big | Stopped | **P1** | Website down for all customers |
+| Big | Can work | **P2** | Website is slow for all customers, but orders still go through |
+| Medium | Stopped | **P2** | The payment page is down, the rest of the site works |
+| Medium | Can work | **P3** | One team's report tool is slow, they can still do their work |
+| Small | Stopped | **P3** | One developer cannot log in to a server, everyone else can |
+| Small | Can work | **P4** | One user says the laptop feels a bit slow |
+
+P2 and P3 each have two rows. That is fine: you never go backwards from "P2". You always go forward: answer the two questions, find the row, read the priority.
+
+If you are not sure, pick the higher priority. Lowering it later is easy.
 
 ### What each level means
 
