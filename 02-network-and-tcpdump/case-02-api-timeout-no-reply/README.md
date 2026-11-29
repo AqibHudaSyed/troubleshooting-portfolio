@@ -56,14 +56,13 @@ $ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/health
 
 ## Analysis
 
-| Step | Finding |
+| Question | Finding |
 |---|---|
-| 1. Symptom | API calls from `app-02` to `api-01` on port 8080 time out. SSH to `api-01` still works |
-| 2. What I saw | From 10:20:01 to 10:20:16 app-02 sent the same SYN (`seq 3011201`) five times to 10.0.3.40:8080. No reply came back. On api-01, tcpdump on port 8080 captured 0 packets |
-| 3. Expected | On port 8080, the same as port 22: `[S]` → `[S.]` → `[.]` within milliseconds |
-| 4. Where it failed | Between app-02 and api-01. The SYN never reached api-01, so it was dropped outside the server, at the first step of the TCP connection |
-| 5. Root cause | Trigger: yesterday the old Security Group on api-01 was replaced with `api-sg-v2`. Real cause: `api-sg-v2` allows port 22 but has no inbound rule for TCP 8080 |
-| 6. Next step | Fix: add an inbound rule to `api-sg-v2` for TCP 8080 from `10.0.3.15/32` (or the app servers' subnet or Security Group). Test from app-02 with `curl http://10.0.3.40:8080/health`. Prevention: compare old and new Security Group rules before a swap, and test all app ports after the change |
+| 1. What broke? | API calls from `app-02` to `api-01` on port 8080 time out. SSH to `api-01` still works |
+| 2. What changed? | Yesterday evening the old Security Group on api-01 was replaced with `api-sg-v2` |
+| 3. What is different? | Port 22: full handshake in milliseconds. Port 8080: the same SYN (`seq 3011201`) sent five times from 10:20:01 to 10:20:16, no reply |
+| 4. What is the proof? | On api-01, tcpdump on port 8080 captured 0 packets, so the SYN never reached the server. The app is fine (`java` listening on `0.0.0.0:8080`, local health check `200`). `api-sg-v2` has no inbound rule for TCP 8080 |
+| 5. What next? | Fix: add an inbound rule to `api-sg-v2` for TCP 8080 from `10.0.3.15/32` (or the app subnet), then test from app-02 with `curl http://10.0.3.40:8080/health`. Prevent: compare old and new Security Group rules before a swap, and test all app ports after the change |
 
 ### How I narrowed it down
 

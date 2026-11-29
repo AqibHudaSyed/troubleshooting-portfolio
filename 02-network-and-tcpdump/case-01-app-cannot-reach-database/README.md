@@ -36,14 +36,13 @@ $ sudo tcpdump -i eth0 -nn "host 10.0.2.20 or port 53"
 
 ## Analysis
 
-| Step | Finding |
+| Question | Finding |
 |---|---|
-| 1. Symptom | The website shows "500 Internal Server Error" since about 9 AM. The app log says `could not connect to database db.internal:5432` |
-| 2. What I saw | At 10:41:02.101512 and 10:41:03.104417 app-01 sent SYN to db-01 on port 5432. Each time db-01 replied straight away with `[R.]` (RST) at 10:41:02.101903 and 10:41:03.104788 |
-| 3. Expected | A normal TCP handshake on port 5432: `[S]` → `[S.]` → `[.]`, then data |
-| 4. Where it failed | On db-01, port 5432, at the very first step of the TCP connection |
-| 5. Root cause | PostgreSQL was not listening on port 5432 after last night's patching and reboot. The reboot was the trigger. The service most likely did not start again |
-| 6. Next step | Fix: start PostgreSQL and enable it at boot. Prevention: after every patch or reboot, run a short check list (service status, port listening, app health) before closing the change |
+| 1. What broke? | The website shows "500 Internal Server Error" for all users since about 9 AM. The app log says `could not connect to database db.internal:5432` |
+| 2. What changed? | Last night at 11 PM db-01 was patched and rebooted |
+| 3. What is different? | On port 22 the handshake works (`[S]` → `[S.]` → `[.]`). On port 5432 every SYN gets an instant `[R.]`. So the host and network are fine, only port 5432 is the problem |
+| 4. What is the proof? | SYN at 10:41:02.101512 and 10:41:03.104417, RST back at 10:41:02.101903 and 10:41:03.104788. RST means nothing is listening on 5432: PostgreSQL did not start again after the reboot |
+| 5. What next? | Fix: start PostgreSQL and enable it at boot. Prevent: after every patch or reboot, check service status, port listening and app health before closing the change |
 
 ### How I narrowed it down
 

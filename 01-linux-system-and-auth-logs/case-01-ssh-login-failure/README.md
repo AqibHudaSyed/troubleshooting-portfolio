@@ -32,14 +32,13 @@ Nov  4 10:21:44 web-prod-01 sshd[2601]: pam_unix(sshd:session): session opened f
 
 ## Analysis
 
-| Step | Finding |
+| Question | Finding |
 |---|---|
-| 1. Symptom | James cannot SSH into `web-prod-01`. Error: `Permission denied (publickey)` |
-| 2. What I saw | At 09:58:40 `admin` ran `sudo chmod -R 777 /home/james`. At 10:15:03 and 10:15:31 James's logins from `10.0.1.40` were refused: `bad ownership or modes for directory /home/james` |
-| 3. Expected | `Accepted publickey for james`, the same way Emma logged in at 10:21:44 |
-| 4. Where it failed | At the key check step, before login (`[preauth]`). The network and SSH service were working |
-| 5. Root cause | James's home folder was made writable by everyone (777). sshd does not trust keys in a folder that other users can change, so it refused James's key |
-| 6. Next step | Fix: `chmod 755 /home/james`, `chmod 700 /home/james/.ssh`, `chmod 600 /home/james/.ssh/authorized_keys`, check `chown -R james:james /home/james`. Prevention: ask the admin why the change was made, never use 777 on home folders, use change approval on production |
+| 1. What broke? | James cannot SSH into `web-prod-01` since this morning. Error: `Permission denied (publickey)`. Only James, other developers can log in |
+| 2. What changed? | At 09:58:40 `admin` ran `sudo chmod -R 777 /home/james` |
+| 3. What is different? | Emma logs in fine (`Accepted publickey for emma` at 10:21:44). James is stopped at the key check step, before login (`[preauth]`). So the network and SSH service work, only James's account has a problem |
+| 4. What is the proof? | `Authentication refused: bad ownership or modes for directory /home/james` at 10:15:03 and 10:15:31. His home folder is writable by everyone (777), so sshd does not trust the key in it |
+| 5. What next? | Fix: `chmod 755 /home/james`, `chmod 700 /home/james/.ssh`, `chmod 600 /home/james/.ssh/authorized_keys`, check `chown -R james:james /home/james`. Prevent: ask the admin why the change was made, never use 777 on home folders, use change approval on production |
 
 ### How I narrowed it down
 

@@ -42,14 +42,13 @@ Output:
 
 ## Analysis
 
-| Step | Finding |
+| Question | Finding |
 |---|---|
-| 1. Symptom | Alert for many failed SSH logins on `web-prod-02`, and a user `backup2` that nobody created |
-| 2. What I saw | Two outside IPs tried to log in. `198.51.100.23` tried 6 fake usernames, then `root` 14 times and `deploy` 9 times. At 03:21:44 it got in: `Accepted password for deploy from 198.51.100.23`. After that it read `/etc/shadow`, created `backup2`, set its password, added it to `sudo`, and logged in as `backup2` at 03:27:39 |
-| 3. Expected | `deploy` only logs in with its key from the CI server `10.0.1.30` (like at 02:30:05). No logins from outside IPs |
-| 4. Where it failed | Login control. SSH was open to the internet with password login on, and the `deploy` password could be guessed in 10 tries |
-| 5. Root cause | Several controls failed together: SSH open to the internet, password login enabled, a guessable password on `deploy`, and full sudo rights for `deploy` |
-| 6. Next step | Contain, escalate, keep evidence, investigate, clean up, prevent (see below) |
+| 1. What broke? | Alert for many failed SSH logins on `web-prod-02` at 03:40, and a user `backup2` that nobody created |
+| 2. What changed? | From 03:02 two outside IPs started guessing logins. At 03:21:44 `198.51.100.23` got in: `Accepted password for deploy from 198.51.100.23` |
+| 3. What is different? | Normal `deploy` login: key, from the CI server `10.0.1.30` (02:30:05). Attacker login: password, from an outside IP, after 9 failed tries |
+| 4. What is the proof? | After the login it read `/etc/shadow`, created `backup2`, set its password, added it to `sudo`, and logged in as `backup2` at 03:27:39. Controls that failed: SSH open to the internet, password login on, a guessable `deploy` password, full sudo for `deploy` |
+| 5. What next? | Security incident, so stop it first: contain, escalate, keep evidence, investigate, clean up, prevent (see below) |
 
 ### Lines that matter
 
