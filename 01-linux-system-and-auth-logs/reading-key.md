@@ -135,7 +135,136 @@ So `/home/emma` is `755` (safe) and `/home/james` is `777` (anyone can change it
 
 SSH safe values: home `755` or `700`, `~/.ssh` `700`, `authorized_keys` `600`.
 
-## 7. Where Linux keeps its logs
+## 7. Services: systemctl and journalctl
+
+A service is a program that runs in the background, like `nginx`, `ssh` or an app. `systemd` starts and watches them.
+
+### systemctl commands
+
+| Command | What it does |
+|---|---|
+| `systemctl status <name>` | Is it running? Why did it stop? Last few log lines |
+| `sudo systemctl start <name>` | Start it now |
+| `sudo systemctl stop <name>` | Stop it now |
+| `sudo systemctl restart <name>` | Stop and start |
+| `sudo systemctl enable <name>` | Start it automatically at boot (does not start it now) |
+| `systemctl is-enabled <name>` | `enabled` = starts at boot, `disabled` = does not |
+| `sudo systemctl reset-failed <name>` | Clear the "failed" state after you fixed the cause |
+| `systemctl --failed` | List all failed services |
+
+### Reading `systemctl status`
+
+```
+$ systemctl status orders-api
+× orders-api.service - Orders API
+     Loaded: loaded (/etc/systemd/system/orders-api.service; enabled; vendor preset: enabled)
+     Active: failed (Result: exit-code) since Sat 2026-11-28 23:06:32 IST; 10h ago
+    Process: 845 ExecStart=/opt/orders/venv/bin/gunicorn -b 127.0.0.1:8080 app:app (code=exited, status=203/EXEC)
+   Main PID: 845 (code=exited, status=203/EXEC)
+
+Nov 28 23:06:32 app-03 systemd[1]: orders-api.service: Start request repeated too quickly.
+Nov 28 23:06:32 app-03 systemd[1]: Failed to start Orders API.
+```
+
+| Line | Meaning |
+|---|---|
+| `● ` green / `× ` red at the start | Running / failed |
+| `Loaded: ...; enabled;` | The unit file path, and if it starts at boot |
+| `Active: active (running)` | Running fine |
+| `Active: failed ... since ...` | It stopped with an error, and when |
+| `Active: inactive (dead)` | Stopped, no error (someone stopped it, or it never started) |
+| `ExecStart=...` | The exact program it runs |
+| `status=1/FAILURE` | The program started and then exited with an error. Check its logs |
+| `status=203/EXEC` | systemd could not run the program (file missing or not executable) |
+| `status=200/CHDIR` | systemd could not go into the program's working folder (folder missing) |
+| `Start request repeated too quickly` | systemd tried a few times and gave up |
+
+### journalctl (service logs)
+
+| Command | Shows |
+|---|---|
+| `sudo journalctl -u <name>` | All logs of one service |
+| `sudo journalctl -u <name> -b` | Only since the last boot |
+| `sudo journalctl -u <name> --since "1 hour ago"` | A time window. Also `--since "2026-11-28 23:00"` |
+| `sudo journalctl -u <name> -n 50` | Last 50 lines |
+| `sudo journalctl -f` | Live, like `tail -f` |
+| `sudo journalctl -b -p err` | Only errors since boot |
+
+Use `sudo`. Without it you only see your own user's logs.
+
+## 8. Disks and mounts
+
+A disk (or a partition on it) is not usable until it is **mounted** on a folder. Think of a pen drive: plugging it in is not enough, it needs a folder to open it from. That folder is the **mount point**.
+
+| Name | Example | Meaning |
+|---|---|---|
+| Disk | `/dev/sdb` | The whole disk |
+| Partition | `/dev/sdb1` | A part of the disk that holds a file system |
+| Mount point | `/backup` | The folder where the partition is opened |
+
+**Very important:** `mount` by hand works only until the next reboot. To mount a disk at every boot it must be in **`/etc/fstab`**. If someone forgot this, the disk is "gone" after a reboot, and the mount point is just an empty folder on the main disk.
+
+### See the disks: `lsblk`
+
+```
+$ lsblk
+NAME    MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+sda       8:0    0   40G  0 disk
+├─sda1    8:1    0 39.9G  0 part /
+└─sda15   8:15   0  106M  0 part /boot/efi
+sdb       8:16   0  100G  0 disk
+└─sdb1    8:17   0  100G  0 part /backup
+```
+
+`sdb1` is mounted on `/backup`. If the `MOUNTPOINTS` column is empty for a partition, it is **not mounted**.
+
+### Which disk is a folder on: `df -h`
+
+```
+$ df -h /backup
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdb1        98G   61G   33G  65% /backup
+```
+
+If you ask about a folder that is **not** a separate mount, `df` shows the disk that contains it, for example `/dev/sda1 ... Mounted on /`. That means the folder is just a normal folder on the main disk.
+
+### Details of a partition: `blkid`
+
+```
+$ sudo blkid /dev/sdb1
+/dev/sdb1: UUID="3b9f0c2e-6a71-4d8e-b5a2-91c7e4f0d6aa" BLOCK_SIZE="4096" TYPE="ext4" PARTUUID="a1b2c3d4-01"
+```
+
+`UUID` is the disk's fixed ID. Use it in `/etc/fstab`, because names like `sdb` can change between reboots.
+
+### Disks mounted at boot: `/etc/fstab`
+
+```
+$ cat /etc/fstab
+UUID=9d2a7c41-0b3e-4f6a-8c55-2e7d1f0a9b13  /          ext4  defaults         0 1
+UUID=5E21-A9C3                              /boot/efi  vfat  umask=0077       0 1
+UUID=3b9f0c2e-6a71-4d8e-b5a2-91c7e4f0d6aa  /backup    ext4  defaults,nofail  0 2
+```
+
+| Field | Example | Meaning |
+|---|---|---|
+| 1 | `UUID=3b9f...` | Which partition |
+| 2 | `/backup` | Mount point (folder) |
+| 3 | `ext4` | File system type |
+| 4 | `defaults,nofail` | Options. `nofail` = if this disk is missing, still boot |
+| 5 | `0` | Old backup flag, leave 0 |
+| 6 | `2` | Order of disk check at boot (1 for `/`, 2 for others, 0 = skip) |
+
+### Mount commands
+
+| Command | What it does |
+|---|---|
+| `findmnt /backup` | Is something mounted on this folder? Empty output = no |
+| `sudo mount /dev/sdb1 /backup` | Mount now (lost after reboot) |
+| `sudo umount /backup` | Unmount |
+| `sudo mount -a` | Mount everything in `/etc/fstab`. Run it after editing fstab to test it **before** a reboot |
+
+## 9. Where Linux keeps its logs
 
 | What | Ubuntu / Debian | RHEL / CentOS / Rocky | Notes |
 |---|---|---|---|
@@ -184,7 +313,7 @@ Most modern systems also keep logs in the systemd journal. Read them with `journ
 | `journalctl --since "1 hour ago"` | Logs from a time window |
 | `journalctl -p err` | Only errors |
 
-## 8. What to focus on and what to ignore
+## 10. What to focus on and what to ignore
 
 | Priority | Field | Why |
 |---|---|---|
