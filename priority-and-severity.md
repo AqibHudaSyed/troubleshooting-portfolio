@@ -47,11 +47,11 @@ If you are not sure, pick the higher priority. Lowering it later is easy.
 
 ### Example
 
-| Ticket | Impact | Urgency | Priority |
+| Ticket | Size | Work | Priority |
 |---|---|---|---|
-| Company website returns 500 for all customers | High (all customers, lost business) | High | **P1** |
-| One developer cannot SSH into a test server, others are fine | Low (one user, test server) | Medium | **P3** |
-| One user says the laptop feels a bit slow | Low | Low (can still work) | **P4** |
+| Company website returns 500 for all customers | Big (all customers) | Stopped (nobody can order) | **P1** |
+| One developer cannot SSH into a test server, others are fine | Small (one person) | Stopped (he can't work on it) | **P3** |
+| One user says the laptop feels a bit slow | Small (one person) | Can work | **P4** |
 
 I always work on the highest priority first and tell the others when I will get to them.
 
